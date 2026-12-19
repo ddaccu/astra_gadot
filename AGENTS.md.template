@@ -1,0 +1,35 @@
+# <YOUR_GAME_NAME> — Agent Index (GPT-6.3 Astra / Codex)
+
+Keep this file concise (<45 lines). Load linked docs and skills on demand only when touching their area.
+
+## Vision & Current Phase
+- **Setting:** <1-2 sentences describing world, mood, and core fantasy>
+- **Visual Standard:** Vibrant stylized 3D (<your references: e.g., Studio Ghibli / Europa / Seong Ryul>) — crisp vivid color, delicate 3D Depth/Normal Sobel outlines (`F9`), raymarched voxel cumulus clouds, smooth terrain/rocks, alpha-cutout transferred-normal foliage, coherent depth-driven anime water.
+- **Architecture:** Modular **PC-first (`Forward Plus`, 120+ FPS)** world scaling cleanly to 50+ streaming sectors via `SectorManager` + reciprocal JSON sockets. Do NOT compromise geometry, shadows, foliage, or shaders for Mobile budgets.
+- **Current Milestone:** <e.g., Phase 1 Look-Dev / Phase 2 Sector Expansion>
+
+## Pointers
+- `docs/ARCHITECTURE.md` — directory layout, Blender -> Godot `.glb` rules, streaming contract.
+- `world/master_plan.json` — sector grid, reciprocal `sockets`, global road/elevation datums.
+- `.agents/skills/stylized-3d-lookdev/SKILL.md` — locked visual, shader, water, cloud, foliage & character laws.
+- `.agents/skills/blender-assembly/SKILL.md` — Blender geometry, bmesh & overlap laws.
+- `.agents/skills/godot-streaming-world/SKILL.md` — 50-sector data-driven streaming & interactables contract.
+- `.agents/skills/gdmcp/SKILL.md` — Godot MCP CLI progressive discovery.
+
+## Local Toolchain
+- **Godot 4.8+:** `godot` (console/headless) & `godot-editor`
+- **Blender 5.0+:** `C:\Program Files\Blender Foundation\Blender 5.0\blender.exe`
+- **Python 3.11+:** `numpy`, `pillow`, `opencv-python`
+
+## Verification (Mandatory Before Finishing Any Pass)
+- Seam contract: `python tools/verify_seams.py`
+- Headless boot & gameplay suite: `powershell -File tools/verify_project.ps1`
+- PC Forward+ GPU proofs: `powershell -File tools/capture_proofs.ps1`
+
+## Permanent Non-Negotiable Quality Laws
+1. **Zero Hairline Gaps & Zero Z-Fighting:** Repeated parapets, railings, curbs, fences, and walls MUST be welded continuous extrusions or overlap by `>= 0.04 m`. Interior floors/trims/baseboards MUST keep `>= 0.008 m` separation (zero coplanar overlap).
+2. **100% Seamless Textures & Smooth Terrain:** ALL repeating atlas tiles MUST wrap seamlessly (toroidal/periodic). All slopes, hills, and rocks MUST use `shade_smooth`, zero bald plastic mounds facing roads/houses, and full chunked meadow coverage.
+3. **Shadow Stability & Vibrant Color:** Use 4096 PCF16 soft shadows (`directional_shadow_blend_splits = true`) and NEVER sharpen `ATTENUATION` inside a hard toon `smoothstep` (causes crawling stripes when the sun moves). Never wash out daylight with dusty fullscreen film overlays.
+4. **Coherent Water & Natural Clouds:** Water waves drift in one unified direction (never opposing left/right shear) with depth-driven foam/caustics. Cloud volumes keep natural billowing proportions (`height >= 0.45 * width`, never flat cigar ribbons).
+5. **Real Audio & Volume Control:** Never synthesize ambient nature (waves/insects/birds) with raw `sin()` waves; use real CC0 `.ogg` assets and expose a live Volume Slider in-game.
+6. **Verify Visually:** Never claim visual quality passed without inspecting freshly rendered GPU PNGs in `captures/`.

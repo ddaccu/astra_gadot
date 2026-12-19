@@ -1,0 +1,17 @@
+# Godot 4
+.godot/
+*.tmp
+*.log
+
+# Automated GPU proofs (regenerate locally)
+captures/
+
+# Blender & Python
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
