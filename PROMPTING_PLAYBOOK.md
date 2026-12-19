@@ -1,66 +1,60 @@
-# GPT-6.3 Astra / Codex — 3D Game Prompting Playbook
+# GPT-6.3 Astra / Codex — Universal 3D Game Prompting Playbook
 
-Battle-tested rules for directing GPT-6.3 Astra in OpenAI Codex to produce **cohesive, non-slop, high-craft 3D games** in Godot 4.8 + Blender 5.0.
+Battle-tested workflow and prompting rules for directing **GPT-6.3 Astra / OpenAI Codex** to build clean, scalable, non-slop 3D games in **Godot 4.8+ + Blender 5.0+** — applicable to any genre or visual style.
 
 ---
 
-## 1. The Golden Architecture of a Session
+## 1. Core Workflow Rules
 
 ### DO:
-- **1 Focused Pass = 1 Fresh Codex Chat.**
-  Long multi-hour chats accumulate stale assumptions and start slapping patches on patches. Finish one clean milestone → visually audit → `git commit` + `git tag` → open a fresh chat for the next pass.
-- **Keep `AGENTS.md` under 45 lines.**
-  Put stable laws in `AGENTS.md` and deep domain craft rules in `.agents/skills/*/SKILL.md`. Astra reads lean indexes accurately and forgets rules buried in 600-line prompt walls.
-- **Lock Look-Dev BEFORE Scaling World Size.**
-  Never build a 10-sector map while your water, lighting, textures, and foliage still look rough. Build ONE tiny postcard-worthy vertical slice first, polish its shared shaders/textures/props to film quality, tag `phase-1-gold`, and THEN scale.
-- **Separate Craft Domains Into Dedicated Passes:**
-  - World/Architecture pass ≠ Character Art pass ≠ Audio/UI/Gameplay pass.
-  - When you mix "build 5 rigged anime characters + 3rd-person camera + ambient audio + 4 interactables" into one prompt, the model rushes the characters to finish the checklist. Dedicated passes produce 3× higher craft.
-- **Require Automated Visual Proof Plates (`captures/proof_*.png`).**
-  Every prompt MUST name the exact new camera angles to render in real GPU Forward+ (`proof_XX_*.png`) and instruct the agent to **inspect the rendered images before claiming done**.
-- **Include Concrete Quantitative Constraints Instead of Vague Adjectives:**
-  - Bad: *"Make nice clouds, good water, clean walls, and realistic doors."*
-  - Good: *"Cloud banks keep `height >= 0.45 * width` and leave 60%+ open sky; water uses one unified onshore drift vector + `hint_depth_texture` foam (`depth < 0.75 m`); wall/railing segments overlap by `>= 0.04 m`; interior trims separate by `>= 0.008 m`; doorways have `>= 1.30 × 2.15 m` clear opening."*
+- **1 Focused Goal = 1 Fresh Codex Chat.**
+  Long multi-hour chats accumulate stale assumptions and start piling patches onto patches. Complete one clear milestone → inspect live → `git commit` + `git tag` → start a fresh chat for the next pass.
+- **Keep `AGENTS.md` Lean (<45 lines).**
+  Put permanent non-negotiable engineering laws in `AGENTS.md` and detailed domain specs in `.agents/skills/*/SKILL.md`. Models reliably follow crisp, modular docs and drift when buried in 600-line prompt walls.
+- **Prove Your Pipeline on One Compact Vertical Slice First.**
+  Before building 10–50 sectors, lock your Blender→Godot export pipeline, seamless texture setup, lighting/shadow stability, and 120/165Hz player controller on ONE small test district. Tag `phase-1-gold`, then scale.
+- **Separate Engineering & Art Domains Into Dedicated Passes:**
+  - Architecture / Sector Expansion ≠ Character Modeling & Rigging ≠ UI / Interactions / Audio.
+  - Bundling multiple heavy domains into one prompt causes the model to rush craft just to check off every bullet.
+- **Build PC `Forward+` First (No Premature Mobile/Web Handicaps).**
+  Hard mobile polygon or draw-call gates on Day 1 force the model to silently degrade cylinder smoothness, foliage density, shadow distance, and shader fidelity. Ship PC quality first; treat mobile/console optimization as a separate LOD/port pass later.
+- **Demand Quantitative Contracts + Automated Verification:**
+  - Bad: *"Make clean walls, nice stairs, good doors, and working streaming."*
+  - Good: *"Overlap modular wall segments `>= 0.04 m`; separate interior floor/trim planes `>= 0.008 m`; doorways `>= 1.30 × 2.15 m`; single sloped `-colonly` stair ramp; pass `verify_seams.py`, `verify_project.ps1`, and inspect freshly rendered GPU PNGs in `captures/`."*
 
 ### DO NOT:
-- **Do NOT use heavy multi-agent ticket bureaucracy (Beads / 10-slice ceremony) for solo 3D indie dev.**
-  It burns 60–90 minutes on process paperwork and encourages agents to pass fake box-geometry slices just to close tickets.
-- **Do NOT prematurely handicap the project with Mobile/WebGL/iPad budgets on Day 1.**
-  If a hard gate fails at `500k` primitives or `300` draw calls, Astra will silently slash cylinder segments to 8 sides, strip grass density, shrink shadow distance to 26 m, and flatten water. Build PC `Forward+` first; optimize/LOD for mobile as a separate port pass later.
-- **Do NOT build a large 3D open world in single-file Three.js/HTML.**
-  Browser single-file demos hit a wall fast (no real scene graph, fragile physics, poor asset pipeline, spaghetti patches). Use **Godot 4.8 + Blender 5.0 `.glb` + JSON**.
-- **Do NOT ask the model to "fix it with a patch" when a root architectural cause is visible.**
-  Always name the root cause (e.g., *"tile `3` in `paint.py` is non-seamless"* or *"ATTENUATION is passed through a sharp toon smoothstep"*) and instruct a clean rebuild of the source generator/shader.
+- **Do NOT use heavy multi-agent ticket bureaucracy (10-slice ceremonies) for solo/small-team 3D dev.**
+  It burns huge time on process overhead and incentivizes passing placeholder box geometry just to close tickets.
+- **Do NOT patch symptoms on top of broken source generators.**
+  Always root-cause defects back to the source Blender script, texture generator, shader, or JSON manifest and fix cleanly at the source.
+- **Do NOT trust "looks good" without GPU screenshot inspection AND eye-level playtesting.**
+  Overhead proofs miss ~30% of defects (clipping benches, poles blocking paths, underwater terrain drop-offs, Z-fighting seams, bad audio, camera clipping).
 
 ---
 
-## 2. How to Structure Every Codex Prompt
+## 2. The 5-Part Prompt Structure (~70–120 lines, Crisp English)
 
-Every effective prompt follows the exact same 5-block skeleton (~70–130 lines, crisp English):
-
-1. **Context & Locked Wins (5 lines):**
-   - Tell Astra to read `AGENTS.md` and the relevant `SKILL.md` files.
-   - Explicitly list what ALREADY works and **MUST NOT regress** (*"DO NOT touch cats, clouds, water, or Sector 1"*).
-2. **Exact Scope (3–5 numbered sections):**
-   - Name the exact target files (`assets/blender/...`, `scripts/...`, `shaders/...`, `world/sectors/...`).
-   - State measurable acceptance criteria (dimensions, overlap, clearance, animation clips, data-driven JSON schema).
+1. **Context & Protected Wins (5 lines):**
+   - Instruct the agent to read `AGENTS.md` and only the relevant `SKILL.md` files.
+   - Explicitly list what ALREADY works and **MUST NOT regress**.
+2. **Exact Scope & File Ownership (3–5 numbered sections):**
+   - Name the exact target directories/files (`assets/blender/...`, `scripts/...`, `shaders/...`, `world/sectors/...`).
+   - Specify measurable geometry, physics, schema, and lifecycle requirements.
 3. **Explicit Anti-Patterns ("NEVER do X"):**
-   - Call out the exact failure modes you want prevented (e.g., *"NEVER place lamps within 1.4 m of walkway centerlines"*, *"NEVER leave a white sclera gap above the iris"*, *"NEVER hardcode `if id == 'sector_name'` in GDScript"*).
-4. **Automated Verification Contract:**
+   - Call out the exact pitfalls to forbid (e.g., *"NEVER hardcode sector names in GDScript"*, *"NEVER place props within 1.4 m of walkway centerlines"*, *"NEVER synthesize ambient nature with raw `sin()` waves"*).
+4. **Automated Verification Gates:**
    - `python tools/verify_seams.py`
-   - `powershell -File tools/verify_project.ps1` (plus 1 new targeted headless test for the new feature!)
-   - `powershell -File tools/capture_proofs.ps1` (naming the exact new proof PNGs to inspect!)
-5. **Visual Self-Critique Requirement:**
-   - Require the agent to inspect every new PNG close-up and refine before declaring pass.
+   - `powershell -File tools/verify_project.ps1` (including a new headless regression test for the feature being added!)
+   - `powershell -File tools/capture_proofs.ps1` (naming exact new camera angles to capture!)
+5. **Visual Self-Critique Before Closing:**
+   - Require the agent to inspect every newly captured GPU PNG and fix any visible seam, clipping, lighting, or alignment defect before finishing.
 
 ---
 
-## 3. The Human-in-the-Loop QA Workflow That Actually Catches Bugs
+## 3. Human-in-the-Loop QA Cycle (Between Every Pass)
 
-Automated proofs from fixed aerial cameras catch ~70% of issues — **the remaining 30% only show up at player eye-level!**
-After every major Codex pass:
-1. Launch directly via `PLAY_GAME.bat` (standalone Godot window — avoids Godot Editor re-import tab conflicts).
-2. Walk/ride through the new area at eye-level and screenshot anything jarring (clipping benches, pole-in-walkway, seabed drop-offs, tile seams, night bloom, face close-ups).
-3. Root-cause each screenshot to exact file + line number BEFORE writing the fix prompt.
-4. Lock every newly discovered general rule into `AGENTS.md` / `SKILL.md` so it **never reappears in Sectors 3–50**.
-5. `git commit` + `git tag phase-X-gold` once clean!
+1. Launch the standalone game directly via `PLAY_GAME.bat` (avoids Godot Editor tab/re-import conflicts while iterating).
+2. Walk/drive through the new area at **player eye-level** across different times of day / lighting states and screenshot any flaw.
+3. Map each screenshot to its exact file + root cause BEFORE writing the next prompt.
+4. Promote any recurring general lesson into `AGENTS.md` or `.agents/skills/*/SKILL.md` so it never repeats in future sectors.
+5. `git commit` + `git tag phase-X-gold` once verified clean!

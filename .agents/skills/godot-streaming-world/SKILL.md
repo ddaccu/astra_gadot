@@ -1,32 +1,32 @@
 ---
 name: godot-streaming-world
-description: Data-driven 50-sector streaming architecture for large Godot 4.8+ 3D worlds using reciprocal JSON sockets, SectorManager, StreamedSector, unified [E] interactables, and leak-free mount/unload verification.
+description: Data-driven 50+ sector streaming architecture for large Godot 4.8+ 3D worlds using reciprocal JSON sockets, SectorManager, StreamedSector, unified interactables, and leak-free mount/unload verification.
 ---
 
-# Godot 4.8+ 50-Sector Streaming World Architecture
+# Godot 4.8+ 50+ Sector Streaming World Architecture
 
-Follow this pattern from Sector 2 onward so your game scales cleanly to 50+ sectors without spaghetti code, startup hitches, or cross-sector breakage.
+Apply this architecture before scaling past 1–2 sectors so your game grows cleanly to 50+ modular areas without spaghetti code, startup hitches, or cross-sector breakage.
 
 ## 1. Master Plan & Reciprocal Socket Contract
-- Store the town grid in `world/master_plan.json` and per-sector data in `world/sectors/<sector_id>.json`.
+- Maintain a global grid in `world/master_plan.json` and per-sector manifests in `world/sectors/<sector_id>.json`.
 - Every sector declares:
   - `id`, `bounds_xz` (`min_x`, `max_x`, `min_z`, `max_z`), `mainland: true/false`
-  - `sockets`: reciprocal connection points (`id`, `kind`, `pos`, `normal`, `width`, `target_sector`, `target_socket`). Mainland-to-mainland peer sockets MUST match within `<= 0.002 m` and have opposing unit normals (`dot <= -0.999`).
-  - Data-driven content arrays: `surfaces`, `meadow_surfaces`, `props`, `poles`, `signs`, `interiors`, `moorings`, `armor`, `trees`, `npcs`, `cats`, `seats`, `sound_zones`.
-- Validate the entire world mathematically via `python tools/verify_seams.py` on every edit (non-overlapping mainland bounds, reciprocal sockets, minimum doorway dimensions `>= 1.30 × 2.15 m`, walkway prop clearance `>= 1.4 m`).
+  - `sockets`: reciprocal connection points (`id`, `kind`, `pos`, `normal`, `width`, `target_sector`, `target_socket`). Mainland-to-mainland peer sockets MUST match within `<= 0.002 m` (same `Y` elevation within `<= 0.001 m`), have opposing unit normals (`dot <= -0.999`), matching widths, and `>= 0.04 m` physical surface/collider overlap across the seam.
+  - Data-driven content arrays: `surfaces`, `foliage_surfaces`, `props`, `signs`, `interiors`, `actors`, `interactables`, `sound_zones`.
+- Validate the full manifest mathematically via `python tools/verify_seams.py` on every change (non-overlapping mainland bounds, reciprocal sockets, doorway clearances `>= 1.30 × 2.15 m`, walkway prop clearance `>= 1.4 m`).
 
 ## 2. Zero Sector-Name Hardcoding (`SectorManager` + `StreamedSector`)
-- **NEVER write `if id == "harbor":` or `if prop[0] == "ticket_booth":` in GDScript!**
-- `SectorManager` indexes sector `bounds_xz` into spatial hash cells (`CELL_SIZE = 96 m`) and dynamically mounts sectors within `load_radius` (`>= 180 m`) and unloads beyond `unload_radius` (`>= 240 m`).
-- Compute walkable world bounds dynamically from the union of registered `mainland` sector rectangles (`sectors.contains(pos)`).
-- Every sector mounts as a single `StreamedSector` `Node3D` owning ALL of its meshes, colliders, lights, shader clones, doors, NPCs, cats, and interactables.
+- **NEVER write `if sector_id == "...":` or `if prop_name == "...":` in core GDScript loaders.**
+- `SectorManager` indexes sector `bounds_xz` into spatial hash cells (`CELL_SIZE = 96 m`), mounting sectors within `load_radius` (`>= 180 m`) and unloading beyond `unload_radius` (`>= 240 m` — keep `>= 60 m` hysteresis to prevent boundary thrashing).
+- Compute walkable world boundaries dynamically from the union of registered `mainland` sector `Rect2` footprints (`sectors.contains(pos)`).
+- Every mounted sector is a single self-contained `StreamedSector` `Node3D` owning ALL of its meshes, colliders, lights, cloned materials, doors, actors, and interactables.
 
-## 3. Clean Unload & Leak-Free Lifecycle
-- Any light or `ShaderMaterial` registered with `TimeOfDayController` MUST auto-unregister on `tree_exiting` (or weak-owner cleanup).
-- All `[E]` interactions inherit one `Interactable` base in group `"interactables"` with `priority`, `can_interact(player)`, `prompt_text()`, `interact(player)` — discovered dynamically from the live scene tree, never cached in stale arrays!
-- If an active modal interaction (dialogue, picker, sitting) belongs to a sector that unloads, `active.tree_exiting` closes the modal cleanly and restores player control.
-- Verify this contract with a headless `streaming_test.gd` that simulates a 50-sector grid and asserts O(nearby) active sectors + zero leaked nodes/lights/interactables after teleporting far away and back!
+## 3. Unified Interactables & Leak-Free Unload Discipline
+- Any light or cloned `ShaderMaterial` registered with global controllers (time-of-day, lighting, audio) MUST auto-unregister on `tree_exiting`.
+- All world interactions inherit one `Interactable` base in group `"interactables"` (`priority`, `can_interact(player)`, `prompt_text()`, `interact(player)`, occlusion raycast) discovered from the live scene tree — never cached in stale external lists.
+- When an active modal interaction's target streams out, `active.tree_exiting` closes the modal cleanly and restores player control.
+- Prove leak-free scaling with a headless `streaming_test.gd` simulating a 50-sector manifest grid, asserting O(nearby) active sectors and zero leaked nodes, lights, materials, or interactables across far teleports and remounts!
 
-## 4. Seamless Sector Isolation
-- Because every sector connects only through validated sockets and shared datums, you can revisit and polish Sector 1 (or any single sector) weeks later without touching or breaking Sectors 2–50.
-- For geographically distant destinations (islands reached by ferry, amusement parks reached by train), use separate Godot scenes triggered via portal sockets instead of stretching one endless flat map.
+## 4. Sector Isolation & Separate Portal Scenes
+- Because sectors interact strictly through validated sockets and shared datums, any single sector can be revised or bug-fixed months later without risking neighboring sectors.
+- For distant destinations reached by vehicle, portal, elevator, or transit, load a separate Godot scene via portal sockets rather than stretching empty void geometry.
