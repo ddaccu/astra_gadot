@@ -1,4 +1,10 @@
 # Shell hooks must keep LF or they fail on Windows checkouts.
 .githooks/* text eol=lf
+# Godot writes these with LF. Without this every import looks like a change.
+*.import text eol=lf
+*.uid text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.godot text eol=lf
 *.glb binary
 *.png binary
