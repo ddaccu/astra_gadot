@@ -1,0 +1,25 @@
+#!/bin/sh
+# Fast checks on every commit. The full run is tools/verify_project.ps1.
+# Enable once per clone: git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+git diff --cached --name-only | grep -qE '^(assets/(blender|models)|world|tools)/' || exit 0
+
+fail() {
+    echo ""
+    echo "Commit stopped: $1"
+    exit 1
+}
+python tools/audit_joints.py || fail "a wall corner is broken. Rebuild it as one masonry.run() path."
+python tools/verify_seams.py > /dev/null || fail "sector seams do not match. Run python tools/verify_seams.py."
+python tools/verify_library.py || fail "props and passports do not match. Run build.py -- props."
+
+blender="${BLENDER:-blender}"
+if ! command -v "$blender" > /dev/null; then
+    blender=$(ls -d "/c/Program Files/Blender Foundation/"*/blender.exe 2> /dev/null | tail -1)
+fi
+if [ -n "$blender" ]; then
+    "$blender" -b --factory-startup --python-exit-code 1 -P tools/audit_props.py \
+        || fail "a prop floats or crosses something. Fix its row in the sector JSON."
+else
+    echo "Blender not found, prop placement was NOT checked. Set BLENDER."
+fi
