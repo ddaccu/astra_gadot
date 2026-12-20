@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/example_yard.gd" id="1"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_paint"]
+sky_top_color = Color(0.25, 0.5, 0.85, 1)
+sky_horizon_color = Color(0.75, 0.85, 0.95, 1)
+ground_bottom_color = Color(0.35, 0.4, 0.3, 1)
+ground_horizon_color = Color(0.75, 0.85, 0.95, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_paint")
+
+[sub_resource type="Environment" id="air"]
+background_mode = 2
+sky = SubResource("sky")
+tonemap_mode = 3
+ssao_enabled = true
+
+[node name="ExampleYard" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Air" type="WorldEnvironment" parent="."]
+environment = SubResource("air")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766, 0.413, -0.492, 0, 0.766, 0.643, 0.643, -0.492, 0.587, 0, 8, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+shadow_enabled = true
+shadow_bias = 0.06
+shadow_normal_bias = 1.6
+directional_shadow_blend_splits = true
+
+[node name="View" type="Camera3D" parent="."]
+transform = Transform3D(0.94, -0.12, 0.32, 0, 0.936, 0.352, -0.342, -0.331, 0.879, 2.1, 2.2, 3.1)
+current = true
+fov = 58.0

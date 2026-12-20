@@ -1,36 +1,49 @@
-# <YOUR_GAME_NAME> — Agent Index (GPT-6.3 Astra / Codex)
+# <YOUR_GAME_NAME>: agent index
 
-Keep this file concise (<45 lines). Load linked docs and skills on demand only when touching their area.
+Short on purpose, under 70 lines. Open the linked docs and skills only when you touch their area.
 
-## Project Vision & Current Phase
-- **Genre & Setting:** <1–2 sentences describing your game's theme, gameplay loop, and setting>
-- **Art Direction:** <Define your own visual style & point to `docs/refs/`>
-- **Architecture:** Modular **PC-first (`Forward Plus`, 120+ FPS)** 3D world scaling cleanly to 50+ streaming sectors via `SectorManager` + reciprocal JSON sockets. Do NOT downgrade geometry, shadows, textures, or shaders for premature mobile budgets.
-- **Current Milestone:** <e.g., Phase 1 Vertical Slice / Phase 2 Sector Expansion>
+## What we are building
+- <One or two sentences: genre, setting, how it feels.>
+- **The heart of the game:** <the one thing every place and mechanic must serve>.
+- **Platform:** Windows PC, Forward+, 120+ FPS. Never lower geometry, shadows or shaders for another renderer.
+- **Look:** <style in one line, reference images in `docs/refs/`>.
+- **Done:** <finished sectors and systems>. **Next:** `docs/prompts/QUEUE.md`.
 
-## Pointers
-- `docs/ARCHITECTURE.md` — directory layout, Blender -> Godot `.glb` contract, streaming spec.
-- `world/master_plan.json` — sector grid, reciprocal `sockets`, global elevation & alignment datums.
-- `.agents/skills/blender-assembly/SKILL.md` — zero-gap Blender geometry, bmesh & `-colonly` rules.
-- `.agents/skills/godot-3d-engineering/SKILL.md` — shadows, seamless textures, 120/165Hz traversal, vehicles, rigs & audio laws.
-- `.agents/skills/godot-streaming-world/SKILL.md` — 50+ sector streaming, data-driven loading & unified interactables.
-- `.agents/skills/gdmcp/SKILL.md` — Godot MCP CLI progressive discovery.
+## Where things are
+- `docs/ARCHITECTURE.md`: folders, data formats, rendering.
+- `world/master_plan.json`: sector grid, sockets, heights.
+- `docs/prompts/`: prompt templates and the queue. Move finished prompts to `docs/archive/`. They are history, never instructions.
+- `.agents/skills/blender-assembly/SKILL.md`: read before any geometry.
+- `.agents/skills/godot-3d-engineering/SKILL.md`: read before rendering, movement, vehicles, characters or audio.
+- `.agents/skills/godot-streaming-world/SKILL.md`: read before any sector or interaction.
+- `.agents/skills/gdmcp/SKILL.md`: live editor inspection.
 
-## Local Toolchain
-- **Godot 4.8+:** `godot` (console/headless) & `godot-editor`
-- **Blender 5.0+:** `<path to blender.exe>`
-- **Python 3.11+:** `numpy`, `pillow`, `opencv-python`
+## Toolchain
+- Godot 4.8+ and Blender 5.0+ on `PATH`, or in the environment variables `GODOT` and `BLENDER`.
+- Rebuild models: `blender -b --factory-startup --python-exit-code 1 -P assets/blender/build.py -- <group>`. Builds are deterministic. An unrelated `.glb` in `git status` means you changed shared code.
 
-## Verification (Mandatory Before Closing Any Pass)
-- Seam & socket contract: `python tools/verify_seams.py`
-- Headless boot, physics & regression suite: `powershell -File tools/verify_project.ps1`
-- PC Forward+ GPU visual proofs: `powershell -File tools/capture_proofs.ps1`
+## How every pass works
+1. **One deliverable per pass.** Up to three props, or one building shell, or one room, or one mechanic, or one sector stage. Split anything larger before you start.
+2. **Look in the library first** (`world/library/props.json`). If a thing can be picked up or moved, it is a library prop placed by a JSON row. Never draw it inside a room generator.
+3. **Build, then run the gate:** `powershell -File tools/verify_project.ps1`.
+4. **Look at it from where the player stands.** `tools/closeups.ps1 -Shots shots.json` for every new corner, room and doorway at eye height 1.57 m from 1.5 to 2 m. `tools/prop_sheet.ps1 -Ids a,b` for props. Wide plates hide defects.
+5. **Write down at least three things that look wrong in those shots,** repair them, shoot again. Report what you could not repair.
+6. **One topic per commit.** The pre-commit hook runs the fast checks. Never use `--no-verify`.
+7. **A new kind of defect gets a check, not a sentence.** Extend a tool in `tools/` so the defect cannot return, and prove it on a sabotaged copy.
 
-## Permanent Non-Negotiable Engineering Laws
-1. **Zero Hairline Gaps & Zero Z-Fighting:** Repeated structural walls, curbs, railings, and trim segments MUST be welded continuous extrusions or overlap by `>= 0.04 m`. Interior floors, mats, subfloors, and trims MUST maintain `>= 0.008 m` separation (zero coplanar overlap).
-2. **100% Seamless Repeating Textures:** Every repeating material tile MUST wrap seamlessly (periodically/toroidally) BEFORE deriving normal maps, with macro world-space breakup on large flat surfaces.
-3. **Shadow Stability:** Use 4096 PCF16 soft shadows (`directional_shadow_blend_splits = true`) and NEVER sharpen `ATTENUATION` through a steep curve in custom lighting shaders (prevents crawling shadow stripes when lights move).
-4. **Silky Traversal & Grounding:** Keep `physics_interpolation = true`, smooth sloped `-colonly` ramps under stairs, multi-wheel ground raycasting for vehicles, `SHADOWS_ONLY` for 1st-person player shadows, and local safe-edge hazard recovery.
-5. **Data-Driven Scaling:** Never hardcode sector names or prop-specific hacks in GDScript. Every sector streams cleanly via `SectorManager` with zero leaked nodes, lights, materials, or interactables on unload.
-6. **Real Audio & Volume Control:** Never synthesize organic ambience with raw `sin()` waves; use real `.ogg`/`.wav` recordings and expose a live Volume Slider in-game.
-7. **Verify Visually:** Never claim visual quality passed without inspecting freshly rendered GPU PNGs in `captures/`.
+## Laws and what enforces them
+
+| Law | Enforced by |
+|---|---|
+| A wall, coping, curb, rail or plinth that turns is ONE `masonry.run()` path or ends in a `masonry.post()`. Never two boxes, never a height nudged by a few cm. | `tools/audit_joints.py` |
+| Sector sockets match in position, height, width and direction. Straight joints overlap `>= 0.04 m`. | `tools/verify_seams.py` |
+| A movable object is a library prop with a passport and a triangle budget. | `tools/verify_library.py` |
+| Props stand on something, cross nothing and are not buried. | `tools/audit_props.py` |
+| Unloading a sector leaves no nodes, lights or sounds behind. | headless test |
+| Movement is smooth at 120 and 165 Hz: `physics_interpolation`, sloped stair colliders. | headless test |
+| No sector names or prop names in GDScript. Places are data. | review |
+| Interior finishes keep `>= 0.008 m` between parallel faces. | eyes, closeups |
+| Repeating textures wrap before normals are derived. | eyes, closeups |
+| Ambience is recorded sound, never `sin()`. A volume slider exists. | ears |
+
+Never claim visual quality without opening freshly rendered PNGs.

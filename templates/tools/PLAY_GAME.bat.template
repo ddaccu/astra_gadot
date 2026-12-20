@@ -1,5 +1,0 @@
-@echo off
-REM 1-click standalone Godot 4 PC launcher (runs ONLY the game window, no Editor UI / tab conflicts).
-REM Copy to your project root as PLAY_GAME.bat and update the Godot executable path if needed.
-cd /d "%~dp0"
-start "" "C:\Users\david\Tools\Godot\Godot_v4.8-stable_win64.exe" --path "."

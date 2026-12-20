@@ -1,0 +1,6 @@
+{
+  "mug_blue": {"label": "mug", "place": "table", "foot": 0.06, "size": [0.124, 0.098, 0.09], "triangles": 1972},
+  "mug_red": {"label": "mug", "place": "table", "foot": 0.06, "size": [0.124, 0.098, 0.09], "triangles": 1972},
+  "stool": {"label": "stool", "place": "floor", "foot": 0.19, "size": [0.352, 0.461, 0.352], "triangles": 2012},
+  "table_lamp": {"label": "table lamp", "place": "table", "foot": 0.085, "size": [0.243, 0.408, 0.286], "triangles": 4220, "light": {"pos": [0, 0.31, 0], "color": "ffb45f", "range": 1.5, "energy": 0.8}}
+}

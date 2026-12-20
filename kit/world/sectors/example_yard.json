@@ -1,0 +1,13 @@
+{
+  "id": "example_yard",
+  "surfaces": ["example_yard"],
+  "interiors": [],
+  "props": [
+    ["example_table", 0.6, 0, -1.1, 4],
+    ["mug_red", 0.35, 0.74, -1.25, 35],
+    ["mug_blue", 0.52, 0.74, -1.0, -140],
+    ["table_lamp", 0.98, 0.74, -1.18, 160],
+    ["stool", 0.3, 0, -0.35, 12],
+    ["stool", 1.5, 0, -0.4, 63]
+  ]
+}

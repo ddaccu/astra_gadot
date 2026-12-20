@@ -1,0 +1,4 @@
+# Shell hooks must keep LF or they fail on Windows checkouts.
+.githooks/* text eol=lf
+*.glb binary
+*.png binary

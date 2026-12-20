@@ -1,0 +1,6 @@
+{
+  "global_datums": {"min_segment_overlap_m": 0.04},
+  "sectors": [
+    {"id": "example_yard", "bounds_xz": {"min_x": -4, "max_x": 4, "min_z": -3.5, "max_z": 3.5}, "sockets": [], "interiors": []}
+  ]
+}

@@ -1,5 +1,9 @@
 """Mathematical sector bounds, reciprocal socket, and doorway validator.
-Copy to tools/verify_seams.py in your Godot 4 project and adapt datums as needed.
+
+    python tools/verify_seams.py
+
+Reads world/master_plan.json. It checks numbers in the plan, not geometry: corners
+are the job of audit_joints.py, placement the job of audit_props.py.
 """
 from __future__ import annotations
 import json

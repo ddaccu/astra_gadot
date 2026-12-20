@@ -13,7 +13,8 @@ Apply this architecture before scaling past 1–2 sectors so your game grows cle
   - `id`, `bounds_xz` (`min_x`, `max_x`, `min_z`, `max_z`), `mainland: true/false`
   - `sockets`: reciprocal connection points (`id`, `kind`, `pos`, `normal`, `width`, `target_sector`, `target_socket`). Mainland-to-mainland peer sockets MUST match within `<= 0.002 m` (same `Y` elevation within `<= 0.001 m`), have opposing unit normals (`dot <= -0.999`), matching widths, and `>= 0.04 m` physical surface/collider overlap across the seam.
   - Data-driven content arrays: `surfaces`, `foliage_surfaces`, `props`, `signs`, `interiors`, `actors`, `interactables`, `sound_zones`.
-- Validate the full manifest mathematically via `python tools/verify_seams.py` on every change (non-overlapping mainland bounds, reciprocal sockets, doorway clearances `>= 1.30 × 2.15 m`, walkway prop clearance `>= 1.4 m`).
+- Validate the plan via `python tools/verify_seams.py` on every change (non-overlapping mainland bounds, reciprocal sockets, doorway clearances `>= 1.30 × 2.15 m`). It checks numbers, not geometry. Keep `1.4 m` around walkway centerlines free of props and prove it with a walking test.
+- **`props` rows are `[id, x, y, z, yaw]`.** An id is a library prop (`world/library/props.json`) or a model in `assets/models/`. Rooms carry their own `props` array in `interiors`. Never draw a movable object inside a room model: it cannot be reused, picked up or checked. `audit_props.py` proves that every row stands on something, crosses nothing and is not buried.
 
 ## 2. Zero Sector-Name Hardcoding (`SectorManager` + `StreamedSector`)
 - **NEVER write `if sector_id == "...":` or `if prop_name == "...":` in core GDScript loaders.**

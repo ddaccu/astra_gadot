@@ -9,8 +9,8 @@ Battle-tested workflow and prompting rules for directing **GPT-6.3 Astra / OpenA
 ### DO:
 - **1 Focused Goal = 1 Fresh Codex Chat.**
   Long multi-hour chats accumulate stale assumptions and start piling patches onto patches. Complete one clear milestone → inspect live → `git commit` + `git tag` → start a fresh chat for the next pass.
-- **Keep `AGENTS.md` Lean (<45 lines).**
-  Put permanent non-negotiable engineering laws in `AGENTS.md` and detailed domain specs in `.agents/skills/*/SKILL.md`. Models reliably follow crisp, modular docs and drift when buried in 600-line prompt walls.
+- **Keep `AGENTS.md` Lean (<70 lines).**
+  Put the work loop and a table of laws in `AGENTS.md`, each law next to the tool that enforces it, and detailed domain specs in `.agents/skills/*/SKILL.md`. Models reliably follow crisp, modular docs and drift when buried in 600-line prompt walls.
 - **Prove Your Pipeline on One Compact Vertical Slice First.**
   Before building 10–50 sectors, lock your Blender→Godot export pipeline, seamless texture setup, lighting/shadow stability, and 120/165Hz player controller on ONE small test district. Tag `phase-1-gold`, then scale.
 - **Separate Engineering & Art Domains Into Dedicated Passes:**
@@ -20,7 +20,12 @@ Battle-tested workflow and prompting rules for directing **GPT-6.3 Astra / OpenA
   Hard mobile polygon or draw-call gates on Day 1 force the model to silently degrade cylinder smoothness, foliage density, shadow distance, and shader fidelity. Ship PC quality first; treat mobile/console optimization as a separate LOD/port pass later.
 - **Demand Quantitative Contracts + Automated Verification:**
   - Bad: *"Make clean walls, nice stairs, good doors, and working streaming."*
-  - Good: *"Overlap modular wall segments `>= 0.04 m`; separate interior floor/trim planes `>= 0.008 m`; doorways `>= 1.30 × 2.15 m`; single sloped `-colonly` stair ramp; pass `verify_seams.py`, `verify_project.ps1`, and inspect freshly rendered GPU PNGs in `captures/`."*
+  - Good: *"Build walls that turn as one `masonry.run()` path; separate interior floor/trim planes `>= 0.008 m`; doorways `>= 1.30 × 2.15 m`; single sloped `-colonly` stair ramp; pass `verify_seams.py`, `verify_project.ps1`, and inspect freshly rendered GPU PNGs in `captures/`."*
+
+- **Turn Every Repeated Mistake Into a Gate.**
+  If you are about to write the same rule into a prompt for the second time, stop. Give the model a builder that cannot make the mistake, a check that reads the finished files, and a sabotage test that proves the check. The pre-commit hook in `kit/.githooks` then refuses the bad commit without you.
+- **Size the Pass So It Can Be Finished Well.**
+  Three props, one room, one mechanic or one sector stage. Attach a reference photo to every request for shapes.
 
 ### DO NOT:
 - **Do NOT use heavy multi-agent ticket bureaucracy (10-slice ceremonies) for solo/small-team 3D dev.**
@@ -45,9 +50,10 @@ Battle-tested workflow and prompting rules for directing **GPT-6.3 Astra / OpenA
 4. **Automated Verification Gates:**
    - `python tools/verify_seams.py`
    - `powershell -File tools/verify_project.ps1` (including a new headless regression test for the feature being added!)
-   - `powershell -File tools/capture_proofs.ps1` (naming exact new camera angles to capture!)
+   - `powershell -File tools/closeups.ps1 -Shots shots.json` for the new work, at eye height from 1.5 to 2 m
+   - `powershell -File tools/capture_proofs.ps1` for the standing plates of the whole game
 5. **Visual Self-Critique Before Closing:**
-   - Require the agent to inspect every newly captured GPU PNG and fix any visible seam, clipping, lighting, or alignment defect before finishing.
+   - Require at least three visible faults in writing, then their repair, then the same shots again. "Looks good" is not an answer.
 
 ---
 
@@ -56,5 +62,5 @@ Battle-tested workflow and prompting rules for directing **GPT-6.3 Astra / OpenA
 1. Launch the standalone game directly via `PLAY_GAME.bat` (avoids Godot Editor tab/re-import conflicts while iterating).
 2. Walk/drive through the new area at **player eye-level** across different times of day / lighting states and screenshot any flaw.
 3. Map each screenshot to its exact file + root cause BEFORE writing the next prompt.
-4. Promote any recurring general lesson into `AGENTS.md` or `.agents/skills/*/SKILL.md` so it never repeats in future sectors.
+4. Promote any recurring defect into a check in `tools/`. Use `AGENTS.md` or a skill only for what no tool can measure.
 5. `git commit` + `git tag phase-X-gold` once verified clean!

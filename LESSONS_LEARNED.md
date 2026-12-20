@@ -8,7 +8,10 @@ Hard-won, **100% style-agnostic** engineering rules derived from real production
 
 - **Zero Hairline Gaps (`>= 4 cm` Overlap Law):**
   - Never place modular walls, parapets, curbs, railings, bridges, or floor panels edge-to-edge at `0 mm` tolerance. Floating-point error, shadow biases, or post-process edge detectors will expose black hairline cracks between segments.
-  - **Fix:** Either sweep/extrude as one continuous welded mesh OR overlap adjacent segments by `>= 0.04 m` and enforce it programmatically with `verify_overlap()` + `verify_seams.py`.
+  - **Fix:** Either sweep/extrude as one continuous welded mesh OR overlap adjacent segments by `>= 0.04 m` and prove it with `verify_overlap()`.
+- **Overlap Proves Nothing at a Corner:**
+  - Two wall boxes that meet at 90° can overlap by 20 cm, pass every overlap check and still show a bite out of the outer corner, a stub that pokes out, or copings 4 cm apart. The usual origin is a hand-typed `z - .12` at the joint, or a top lowered by a few centimetres to dodge z-fighting. One project had 29 such corners in finished sectors, all of them behind a green seam check.
+  - **Fix:** A wall that turns is ONE mitred sweep (`masonry.run()`), or ends in a post that covers every wall. `audit_joints.py` reads the exported `.glb` files and finds NOTCH, NUB, LEDGE and SLIT, so nobody has to remember to list a joint.
 - **Zero Interior Z-Fighting (`>= 8 mm` Separation Law):**
   - Coplanar or sub-2mm overlapping planes between structural subfloors, floor coverings, border strips, baseboards, and window sills always produce flickering jagged Z-fighting.
   - **Fix:** Enforce non-overlapping horizontal bounds OR `>= 0.008 m` vertical separation across every interior assembly.
@@ -18,9 +21,15 @@ Hard-won, **100% style-agnostic** engineering rules derived from real production
 - **No Premature Low-Poly Faceting on PC:**
   - 8–10 sided cylinders look visibly polygonal up close on foreground props (posts, barrels, wheels, pillars, pipes, railings).
   - **Fix:** Build foreground curved meshes with **24–32 smooth-shaded segments + subtle bevels** while keeping `-colonly` colliders simple boxes/cylinders.
+- **Segments Alone Do Not Cure Toy Shapes:**
+  - A smooth cylinder with a lid is still a toy. What reads as real is construction: a rim with thickness, a foot, a seam, a screw, a handle that enters the wall, one uneven thing.
+  - **Fix:** Reference photo first, then the five-line shape recipe in the `blender-assembly` skill, then compare a portrait from `prop_sheet.ps1` with the photo. Set a lower triangle budget as well as an upper one.
+- **Furniture Drawn Inside a Room Generator:**
+  - Cups and books modelled in the room file cannot be reused, picked up, named or checked, and the next room draws them again, worse.
+  - **Fix:** One movable object, one GLB, one generated passport, one JSON row per copy. The second room then costs rows, not geometry.
 - **Walkway & Prop Clearance Assertions:**
   - AI models frequently drop lamps, benches, or crates directly into walkways or intersecting shop counters/walls.
-  - **Fix:** Assert clearance programmatically in `verify_seams.py` (no prop within `1.4 m` of walkway centerlines; no prop bounding boxes intersecting neighboring props/counters).
+  - **Fix:** `audit_props.py` tests real triangles, not bounding boxes: FLOATING, IN ROOM, IN PROP, BURIED. Prove free walkways with a headless walking test.
 - **World-Space Structural Continuity Across Sector Borders:**
   - Align adjoining roads, paths, and rail/bridge surfaces across sector boundaries to the **exact same Y elevation** (`<= 1 mm` delta) and matching tangent slope — even a `2 mm` height mismatch causes visible transverse seam lines and collision bumps.
   - Never dead-end a straight road/track into a thin freestanding hill wedge or hollow facade; embed tunnel portals seamlessly into continuous deep terrain with a deep dark interior bore.
@@ -39,6 +48,7 @@ Hard-won, **100% style-agnostic** engineering rules derived from real production
     2. **Decouple surface N·L shading from shadow `ATTENUATION`** — compute your surface lighting curve first, then multiply cleanly by smooth `ATTENUATION`.
 - **Rotated Prop Lights & Emissive Blowout:**
   - Hardcoding a local `OmniLight3D` offset in world space (ignoring the prop's `yaw`) places lights on the wrong side of rotated props or right against glass surfaces.
+  - A lamp without shadows also shines through the wall behind it and leaves a glowing patch outside.
   - **Fix:** Always transform local light offsets through the prop's full `Transform3D` (`pose * local_offset`), and never combine ultra-high HDR emissive surfaces (`> 3×`) + glossy glass + full-intensity point lights inches from the same face (causes blinding bloom blowout).
 - **Depth-Driven Surface Contact & Coherent Fluid Motion:**
   - Hardcoding shoreline/water contact to fixed world coordinates (e.g. `abs(z + 36)`) breaks as soon as coastlines curve or expand across sectors.
@@ -87,3 +97,23 @@ Hard-won, **100% style-agnostic** engineering rules derived from real production
   - **NEVER synthesize organic ambient beds** (water, wind, insects, animals, footsteps, crowds) with raw `sin()` oscillators in code — it reliably produces harsh whistling and mechanical droning.
   - Use **real CC0/licensed `.ogg` or `.wav` recordings** for ambience and Foley; reserve short procedural PCM buffers strictly for crisp tonal chimes/bells/UI clicks.
   - Always include a **Master Volume Slider (`0–100%`)** in the in-game Controls/Pause panel + a mute hotkey (`M`), and auto-show the mouse cursor when the settings panel opens.
+
+---
+
+## 6. Working With an AI Coder
+
+- **A Rule in Prose Is a Wish, a Gate Is a Law:**
+  - "Zero gaps" stood in the agent index, in a skill and in every prompt, and broken corners shipped anyway. The model believed it had complied, because the check it ran could not see the defect.
+  - **Fix:** For every defect class build the right tool (`masonry.run()` makes the bug impossible) and a check that reads the finished files. Wire it into `verify_project.ps1` and the pre-commit hook. Then delete the prose.
+- **A Check That Never Failed Is Not a Check:**
+  - The first placement auditor was silent about a stool swallowed whole by a wall, because surfaces that never cross report nothing. Only a deliberate sabotage showed it.
+  - **Fix:** Every auditor has a `--self-test` that breaks a clean example in each known way and runs with the gate.
+- **Wide Postcard Plates Hide Defects:**
+  - A corner with a 14 cm bite looks fine from 30 m.
+  - **Fix:** Closeups at eye height from 1.5 to 2 m for every new corner, room and doorway. Ask for at least three visible faults in writing before the pass may end.
+- **Big Prompts Produce Rushed Work:**
+  - One prompt with a sector, its interiors, residents and sounds gives every part a tenth of the attention.
+  - **Fix:** Four stages per sector, three props per request, one mechanic per chat.
+- **Old Prompts Poison New Passes:**
+  - Finished prompts left next to the code are read as current instructions, with outdated numbers and bans.
+  - **Fix:** Move them to `docs/archive/` and say in the agent index that they are history.

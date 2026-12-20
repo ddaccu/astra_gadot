@@ -11,6 +11,7 @@ Apply these universal engineering rules to EVERY 3D project regardless of art di
 - **Shadow Stability Under Moving Lights:** Use `directional_shadow/size = 4096`, `soft_shadow_filter_quality = 3` (PCF16), `directional_shadow_blend_splits = true`, and tuned `shadow_bias` (`~0.05–0.07`) + `shadow_normal_bias` (`~1.4–1.8`).
 - **Decouple Surface Shading From Shadow Attenuation:** In custom `light()` shaders, compute surface N·L shading first and multiply cleanly by smooth `ATTENUATION` — NEVER pass `ATTENUATION` through a sharp `smoothstep`/threshold, which amplifies shadow-map texel rotation into crawling stripes and flickering foliage.
 - **Rotated Prop Lights:** Always transform local light offsets through the prop's full `Transform3D` (`pose * local_offset`) — never hardcode world-space offsets that break when props rotate. Never combine >3× HDR emissive panels + glossy glass + full-intensity point lights inches apart (prevents bloom blowout).
+- **Lamps Shine Through Walls:** An `OmniLight3D` without shadows lights the other side of every wall in its range. Keep the range inside the room, or turn its shadows on. Make the light a child of the prop, so it moves and unloads with it.
 
 ## 2. Seamless Repeating Textures
 - **Periodic Atlas Generation:** Every repeating texture tile (concrete, stone, plaster, wood, metal, asphalt, terrain) MUST wrap seamlessly/toroidally across `[0, N)` BEFORE computing normal/relief maps so large surfaces never show repeating grid seams.
